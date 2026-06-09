@@ -1,0 +1,612 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Syed Inamul Hassan | Terminal OS</title>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Bebas+Neue&family=JetBrains+Mono:wght@400;700&family=Oxanium:wght@400;600;700&display=swap');
+
+        :root {
+            --bg-color: #050505;
+            --bg-secondary: #0a0f0a;
+            --neon-green: #00ff41;
+            --neon-cyan: #00ffff;
+            --neon-amber: #ffb000;
+            --text-main: #e0e0e0;
+            --text-muted: #888888;
+            --terminal-bg: rgba(0, 20, 0, 0.7);
+            --border-color: #333;
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            scrollbar-width: thin;
+            scrollbar-color: var(--neon-green) var(--bg-color);
+        }
+
+        body {
+            background-color: var(--bg-color);
+            color: var(--text-main);
+            font-family: 'JetBrains Mono', monospace;
+            overflow-x: hidden;
+            line-height: 1.6;
+        }
+
+        /* Scrollbar */
+        ::-webkit-scrollbar { width: 8px; }
+        ::-webkit-scrollbar-track { background: var(--bg-color); }
+        ::-webkit-scrollbar-thumb { background: var(--neon-green); border-radius: 4px; }
+
+        /* Typography */
+        h1, h2, h3 { font-family: 'Bebas Neue', sans-serif; letter-spacing: 2px; }
+        .ui-text { font-family: 'Oxanium', display; }
+        .accent-green { color: var(--neon-green); }
+        .accent-cyan { color: var(--neon-cyan); }
+        .accent-amber { color: var(--neon-amber); }
+
+        /* BIOS Boot Screen */
+        #bios-screen {
+            position: fixed;
+            top: 0; left: 0; width: 100%; height: 100%;
+            background-color: #000;
+            color: var(--text-main);
+            z-index: 9999;
+            padding: 2rem;
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 1.2rem;
+            display: flex;
+            flex-direction: column;
+            transition: opacity 0.5s ease;
+        }
+        .bios-line { margin-bottom: 0.5rem; opacity: 0; }
+
+        /* OS Layout */
+        #os-container {
+            display: none; /* Shown after BIOS */
+            min-height: 100vh;
+            padding-top: 40px; /* Space for navbar */
+        }
+
+        /* OS Navbar */
+        nav {
+            position: fixed;
+            top: 0; left: 0; width: 100%; height: 40px;
+            background: #111;
+            border-bottom: 1px solid var(--neon-green);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 0 20px;
+            z-index: 1000;
+            font-family: 'Oxanium', sans-serif;
+            box-shadow: 0 0 10px rgba(0, 255, 65, 0.2);
+        }
+        .nav-brand { font-weight: 700; color: var(--neon-green); font-size: 1.2rem; display: flex; align-items: center; gap: 10px;}
+        .nav-brand::before { content: ''; display: inline-block; width: 12px; height: 12px; background: var(--neon-green); border-radius: 50%; box-shadow: 0 0 8px var(--neon-green); }
+        .nav-clock { color: var(--neon-cyan); font-weight: 600; }
+
+        /* Main Content Container */
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 2rem;
+        }
+
+        /* Terminal Window Style */
+        .terminal-window {
+            background: var(--terminal-bg);
+            border: 1px solid var(--border-color);
+            border-radius: 8px;
+            overflow: hidden;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.8), 0 0 15px rgba(0, 255, 65, 0.1);
+            margin-bottom: 3rem;
+            position: relative;
+        }
+        .terminal-window::before {
+            content: '';
+            position: absolute; top: 0; left: 0; right: 0; bottom: 0;
+            background: linear-gradient(rgba(18, 16, 16, 0) 50%, rgba(0, 0, 0, 0.25) 50%), linear-gradient(90deg, rgba(255, 0, 0, 0.06), rgba(0, 255, 0, 0.02), rgba(0, 0, 255, 0.06));
+            background-size: 100% 4px, 6px 100%;
+            z-index: 10; pointer-events: none; opacity: 0.3;
+        }
+        .terminal-header {
+            background: #1a1a1a;
+            padding: 8px 15px;
+            display: flex;
+            align-items: center;
+            border-bottom: 1px solid var(--border-color);
+            font-family: 'Oxanium', sans-serif;
+            font-size: 0.9rem;
+            color: var(--text-muted);
+        }
+        .terminal-buttons { display: flex; gap: 8px; margin-right: 15px; }
+        .t-btn { width: 12px; height: 12px; border-radius: 50%; }
+        .t-btn.red { background: #ff5f56; }
+        .t-btn.yellow { background: #ffbd2e; }
+        .t-btn.green { background: #27c93f; }
+        .terminal-body { padding: 20px; z-index: 20; position: relative; }
+
+        /* Hero Section */
+        #hero { text-align: center; margin: 4rem 0; }
+        
+        .glitch-wrapper { position: relative; display: inline-block; margin-bottom: 1rem;}
+        .glitch {
+            font-size: 5rem;
+            font-weight: bold;
+            text-transform: uppercase;
+            position: relative;
+            color: var(--text-main);
+            text-shadow: 0.05em 0 0 rgba(255,0,0,0.75), -0.025em -0.05em 0 rgba(0,255,0,0.75), 0.025em 0.05em 0 rgba(0,0,255,0.75);
+            animation: glitch 500ms infinite;
+        }
+        .glitch span { position: absolute; top: 0; left: 0; }
+        .glitch span:first-child {
+            animation: glitch 650ms infinite;
+            clip-path: polygon(0 0, 100% 0, 100% 45%, 0 45%);
+            transform: translate(-0.025em, -0.0125em);
+            opacity: 0.8;
+        }
+        .glitch span:last-child {
+            animation: glitch 375ms infinite;
+            clip-path: polygon(0 80%, 100% 20%, 100% 100%, 0 100%);
+            transform: translate(0.0125em, 0.025em);
+            opacity: 0.8;
+        }
+        @keyframes glitch {
+            0% { text-shadow: 0.05em 0 0 rgba(255,0,0,0.75), -0.05em -0.025em 0 rgba(0,255,0,0.75), -0.025em 0.05em 0 rgba(0,0,255,0.75); }
+            14% { text-shadow: 0.05em 0 0 rgba(255,0,0,0.75), -0.05em -0.025em 0 rgba(0,255,0,0.75), -0.025em 0.05em 0 rgba(0,0,255,0.75); }
+            15% { text-shadow: -0.05em -0.025em 0 rgba(255,0,0,0.75), 0.025em 0.025em 0 rgba(0,255,0,0.75), -0.05em -0.05em 0 rgba(0,0,255,0.75); }
+            49% { text-shadow: -0.05em -0.025em 0 rgba(255,0,0,0.75), 0.025em 0.025em 0 rgba(0,255,0,0.75), -0.05em -0.05em 0 rgba(0,0,255,0.75); }
+            50% { text-shadow: 0.025em 0.05em 0 rgba(255,0,0,0.75), 0.05em 0 0 rgba(0,255,0,0.75), 0 -0.05em 0 rgba(0,0,255,0.75); }
+            99% { text-shadow: 0.025em 0.05em 0 rgba(255,0,0,0.75), 0.05em 0 0 rgba(0,255,0,0.75), 0 -0.05em 0 rgba(0,0,255,0.75); }
+            100% { text-shadow: -0.025em 0 0 rgba(255,0,0,0.75), -0.025em -0.025em 0 rgba(0,255,0,0.75), -0.025em -0.05em 0 rgba(0,0,255,0.75); }
+        }
+
+        .hero-subtitle {
+            font-size: 1.5rem;
+            color: var(--neon-cyan);
+            margin-bottom: 2rem;
+            font-family: 'Oxanium', sans-serif;
+            text-shadow: 0 0 5px var(--neon-cyan);
+        }
+
+        .typing-container {
+            text-align: left;
+            min-height: 100px;
+            font-size: 1.1rem;
+            color: var(--neon-green);
+        }
+        .cursor { display: inline-block; width: 10px; height: 1.2em; background: var(--neon-green); animation: blink 1s step-end infinite; vertical-align: bottom; }
+        @keyframes blink { 0%, 100% { opacity: 1; } 50% { opacity: 0; } }
+
+        /* Section Titles */
+        .section-title {
+            font-size: 3rem;
+            color: var(--text-main);
+            margin-bottom: 1.5rem;
+            border-bottom: 1px solid var(--neon-amber);
+            display: inline-block;
+            padding-bottom: 0.5rem;
+            position: relative;
+        }
+        .section-title::after {
+            content: ''; position: absolute; bottom: -2px; left: 0; width: 30%; height: 3px; background: var(--neon-amber);
+            box-shadow: 0 0 10px var(--neon-amber);
+        }
+
+        /* Skills Grid */
+        .skills-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+            gap: 1.5rem;
+        }
+        .skill-box {
+            background: #0f140f;
+            border: 1px solid var(--border-color);
+            padding: 1.5rem;
+            border-left: 4px solid var(--neon-cyan);
+            transition: all 0.3s ease;
+        }
+        .skill-box:hover {
+            transform: translateY(-5px);
+            border-color: var(--neon-cyan);
+            box-shadow: 0 5px 15px rgba(0, 255, 255, 0.15);
+        }
+        .skill-box h3 { font-size: 1.5rem; color: var(--neon-cyan); margin-bottom: 1rem; }
+        .skill-list { list-style: none; }
+        .skill-list li { margin-bottom: 0.5rem; display: flex; align-items: center; }
+        .skill-list li::before { content: '>'; color: var(--neon-amber); margin-right: 10px; font-weight: bold; }
+
+        /* Experience Timeline */
+        .timeline {
+            border-left: 2px solid var(--border-color);
+            padding-left: 2rem;
+            margin-left: 1rem;
+            position: relative;
+        }
+        .timeline-item { margin-bottom: 3rem; position: relative; }
+        .timeline-item::before {
+            content: ''; position: absolute; left: -2.45rem; top: 5px; width: 16px; height: 16px;
+            background: var(--bg-color); border: 2px solid var(--neon-green); border-radius: 50%;
+            box-shadow: 0 0 10px var(--neon-green);
+        }
+        .exp-role { font-size: 1.8rem; color: var(--neon-green); margin-bottom: 0.2rem; }
+        .exp-company { font-family: 'Oxanium', sans-serif; font-size: 1.2rem; color: var(--text-main); margin-bottom: 0.5rem; }
+        .exp-date { font-size: 0.9rem; color: var(--neon-amber); margin-bottom: 1rem; display: inline-block; background: rgba(255, 176, 0, 0.1); padding: 2px 8px; border-radius: 4px; }
+        .exp-details { list-style: none; }
+        .exp-details li { margin-bottom: 0.8rem; position: relative; padding-left: 1.5rem; }
+        .exp-details li::before { content: '└─'; position: absolute; left: 0; color: var(--text-muted); }
+
+        /* Projects Grid */
+        .projects-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+            gap: 2rem;
+        }
+        .project-card {
+            background: #0d0d0d;
+            border: 1px solid #222;
+            padding: 2rem;
+            position: relative;
+            overflow: hidden;
+        }
+        .project-card::before {
+            content: ''; position: absolute; top: 0; left: 0; width: 100%; height: 2px;
+            background: linear-gradient(90deg, transparent, var(--neon-amber), transparent);
+        }
+        .project-card:hover { border-color: var(--neon-amber); }
+        .project-title { font-size: 1.8rem; color: var(--neon-amber); margin-bottom: 1rem; }
+        .project-desc { margin-bottom: 1.5rem; font-size: 0.95rem; }
+        .tech-stack { display: flex; flex-wrap: wrap; gap: 0.5rem; }
+        .tech-tag { font-size: 0.8rem; padding: 2px 8px; border: 1px solid var(--neon-cyan); color: var(--neon-cyan); border-radius: 12px; background: rgba(0, 255, 255, 0.05); }
+
+        /* Contact Terminal */
+        .interactive-term { background: #000; padding: 20px; font-size: 1.1rem; height: 300px; overflow-y: auto; display: flex; flex-direction: column; }
+        .cmd-line { display: flex; margin-top: 10px; }
+        .cmd-prompt { color: var(--neon-green); margin-right: 10px; white-space: nowrap; }
+        #cmd-input {
+            background: transparent; border: none; color: var(--text-main); font-family: 'JetBrains Mono', monospace;
+            font-size: 1.1rem; flex-grow: 1; outline: none;
+        }
+        .cmd-output-block { margin-bottom: 10px; }
+        .sys-resp { color: var(--neon-cyan); padding-left: 20px; }
+
+        @media (max-width: 768px) {
+            .glitch { font-size: 3rem; }
+            .hero-subtitle { font-size: 1.2rem; }
+            .section-title { font-size: 2.2rem; }
+            .container { padding: 1rem; }
+            .interactive-term { height: 400px; }
+        }
+    </style>
+</head>
+<body>
+
+    <!-- BIOS Boot Sequence -->
+    <div id="bios-screen">
+        <div class="bios-line">SyedBIOS (C) 2024 American Megatrends, Inc.</div>
+        <div class="bios-line">BIOS Date 10/24/23 14:22:15 Ver 08.00.15</div>
+        <div class="bios-line">CPU: Core(TM) i9-13900K @ 3.00GHz</div>
+        <div class="bios-line">Speed : 3.00 GHz</div>
+        <div class="bios-line"><br></div>
+        <div class="bios-line">Press DEL to run Setup</div>
+        <div class="bios-line">Press F8 for BBS POPUP</div>
+        <div class="bios-line">Press ALT+F2 to execute AWDFLASH</div>
+        <div class="bios-line"><br></div>
+        <div class="bios-line">Initializing USB Controllers .. Done.</div>
+        <div class="bios-line">65536MB OK</div>
+        <div class="bios-line">Auto-Detecting Pri Master..IDE Hard Disk</div>
+        <div class="bios-line">Auto-Detecting Pri Slave...Not Detected</div>
+        <div class="bios-line"><br></div>
+        <div class="bios-line accent-green">Loading SYED_OS kernel... OK</div>
+        <div class="bios-line accent-green">Mounting file systems... OK</div>
+        <div class="bios-line accent-green">Starting network interface... OK</div>
+        <div class="bios-line accent-cyan">Boot sequence complete. Initializing GUI...</div>
+    </div>
+
+    <!-- Main OS Interface -->
+    <div id="os-container">
+        
+        <nav>
+            <div class="nav-brand">SYED_OS <span style="color:var(--text-muted); font-size:0.8rem; font-weight:normal;">v2.0.4</span></div>
+            <div class="nav-clock" id="live-clock">00:00:00</div>
+        </nav>
+
+        <div class="container">
+            
+            <!-- Hero Section -->
+            <section id="hero">
+                <div class="glitch-wrapper">
+                    <h1 class="glitch" data-text="SYED INAMUL HASSAN">
+                        <span>SYED INAMUL HASSAN</span>
+                        SYED INAMUL HASSAN
+                        <span>SYED INAMUL HASSAN</span>
+                    </h1>
+                </div>
+                <h2 class="hero-subtitle">BACKEND ENGINEER & CROSS-PLATFORM DEV</h2>
+                
+                <div class="terminal-window">
+                    <div class="terminal-header">
+                        <div class="terminal-buttons">
+                            <span class="t-btn red"></span>
+                            <span class="t-btn yellow"></span>
+                            <span class="t-btn green"></span>
+                        </div>
+                        bash - root@syed-os:~
+                    </div>
+                    <div class="terminal-body typing-container">
+                        <span id="hero-typing-text"></span><span class="cursor"></span>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Skills Section -->
+            <section id="skills">
+                <h2 class="section-title">sys.get_skills()</h2>
+                <div class="skills-grid">
+                    <div class="skill-box">
+                        <h3>Languages</h3>
+                        <ul class="skill-list">
+                            <li>Java</li>
+                            <li>Python</li>
+                            <li>JavaScript / Dart</li>
+                            <li>C++ / Rust</li>
+                            <li>SQL</li>
+                        </ul>
+                    </div>
+                    <div class="skill-box" style="border-left-color: var(--neon-green);">
+                        <h3 style="color: var(--neon-green);">Backend & Database</h3>
+                        <ul class="skill-list">
+                            <li>Spring Boot / Node.js</li>
+                            <li>REST APIs / Microservices</li>
+                            <li>PostgreSQL / SQL</li>
+                            <li>Hibernate / JPA</li>
+                            <li>Data Modeling</li>
+                        </ul>
+                    </div>
+                    <div class="skill-box" style="border-left-color: var(--neon-amber);">
+                        <h3 style="color: var(--neon-amber);">Frontend & Mobile</h3>
+                        <ul class="skill-list">
+                            <li>Flutter / Supabase</li>
+                            <li>React.js</li>
+                            <li>HTML / CSS</li>
+                            <li>Responsive UI Design</li>
+                        </ul>
+                    </div>
+                    <div class="skill-box" style="border-left-color: #ff00ff;">
+                        <h3 style="color: #ff00ff;">DevOps, Cloud & AI</h3>
+                        <ul class="skill-list">
+                            <li>Docker / CI/CD / Linux</li>
+                            <li>AWS / Azure Data Science</li>
+                            <li>Cron Jobs</li>
+                            <li>AI Model Training / Fine-Tuning</li>
+                        </ul>
+                    </div>
+                </div>
+            </section>
+
+            <br><br><br>
+
+            <!-- Experience Section -->
+            <section id="experience">
+                <h2 class="section-title">cat /var/log/experience.log</h2>
+                <div class="timeline">
+                    
+                    <div class="timeline-item">
+                        <h3 class="exp-role">System Engineer</h3>
+                        <div class="exp-company">Tata Consultancy Services (TCS) - Client: Walgreens Boots Alliance</div>
+                        <div class="exp-date">November 2023 - Present</div>
+                        <ul class="exp-details">
+                            <li>Developed and maintained Java Spring Boot REST APIs and microservices for Inventory Management, User Dashboard, Reporting, Reverse Logistics, and Shipping applications.</li>
+                            <li>Supported enterprise systems serving 8,000+ retail locations and $50M+ annual prescription delivery operations.</li>
+                            <li>Contributed to multi-carrier shipping integrations and controlled substance compliance systems.</li>
+                            <li>Automated operational workflows using Cron Jobs and server-side processes, reducing manual effort.</li>
+                            <li>Contributed to an AI-powered support tool with backend development and data fine-tuning for improved resolution recommendations.</li>
+                        </ul>
+                    </div>
+
+                    <div class="timeline-item">
+                        <h3 class="exp-role">Freelance Web Developer</h3>
+                        <div class="exp-company">Step for Code</div>
+                        <div class="exp-date">Previous Experience</div>
+                        <ul class="exp-details">
+                            <li>Developed and deployed a responsive corporate website showcasing training programs, achievements, and company services.</li>
+                            <li>Implemented contact forms for lead generation and optimized website responsiveness and accessibility across devices.</li>
+                            <li>Collaborated with business stakeholders to translate requirements into a professional web presence.</li>
+                        </ul>
+                    </div>
+
+                </div>
+            </section>
+
+            <br><br><br>
+
+            <!-- Projects Section -->
+            <section id="projects">
+                <h2 class="section-title">ls -la ./projects</h2>
+                <div class="projects-grid">
+                    
+                    <div class="project-card">
+                        <h3 class="project-title">Coding & Assessment Platform</h3>
+                        <p class="project-desc">A full-stack platform for Step For Code supporting MCQs, coding challenges, automated test evaluations, and score reporting. Implemented role-based access control.</p>
+                        <div class="tech-stack">
+                            <span class="tech-tag">Spring Boot</span>
+                            <span class="tech-tag">PostgreSQL</span>
+                            <span class="tech-tag">Full-Stack</span>
+                        </div>
+                    </div>
+
+                    <div class="project-card" style="border-top: 2px solid var(--neon-cyan);">
+                        <h3 class="project-title" style="color: var(--neon-cyan);">School Connect</h3>
+                        <p class="project-desc">A cross-platform mobile application connecting parents, teachers, and schools with real-time communication, attendance updates, and announcements.</p>
+                        <div class="tech-stack">
+                            <span class="tech-tag">Flutter</span>
+                            <span class="tech-tag">Supabase</span>
+                            <span class="tech-tag">Dart</span>
+                        </div>
+                    </div>
+
+                    <div class="project-card" style="border-top: 2px solid var(--neon-green);">
+                        <h3 class="project-title" style="color: var(--neon-green);">AI Support Resolution Assistant</h3>
+                        <p class="project-desc">An AI-driven assistant analyzing recurring incidents to recommend resolutions. Reduced manual investigation effort through faster issue diagnosis.</p>
+                        <div class="tech-stack">
+                            <span class="tech-tag">AI Integration</span>
+                            <span class="tech-tag">Backend Dev</span>
+                            <span class="tech-tag">Data Prep</span>
+                        </div>
+                    </div>
+
+                </div>
+            </section>
+
+            <br><br><br>
+
+            <!-- Contact/Interactive Section -->
+            <section id="contact">
+                <h2 class="section-title">./contact.sh</h2>
+                <div class="terminal-window">
+                    <div class="terminal-header">
+                        <div class="terminal-buttons">
+                            <span class="t-btn red"></span>
+                            <span class="t-btn yellow"></span>
+                            <span class="t-btn green"></span>
+                        </div>
+                        terminal - guest@syed-os
+                    </div>
+                    <div class="interactive-term" id="term-body">
+                        <div>Welcome to SYED_OS Interactive Terminal.</div>
+                        <div>Type <span class="accent-amber">'help'</span> to see available commands.</div>
+                        <div id="cmd-history"></div>
+                        <div class="cmd-line">
+                            <span class="cmd-prompt">guest@syed-os:~$</span>
+                            <input type="text" id="cmd-input" autocomplete="off" spellcheck="false" autofocus>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+        </div>
+    </div>
+
+    <script>
+        // --- BIOS Boot Sequence Logic ---
+        document.addEventListener("DOMContentLoaded", () => {
+            const lines = document.querySelectorAll('.bios-line');
+            let delay = 0;
+            
+            lines.forEach((line, index) => {
+                setTimeout(() => {
+                    line.style.opacity = '1';
+                }, delay);
+                // Make some lines appear faster, some slower
+                delay += (index > 8) ? 300 : 100;
+            });
+
+            setTimeout(() => {
+                document.getElementById('bios-screen').style.opacity = '0';
+                setTimeout(() => {
+                    document.getElementById('bios-screen').style.display = 'none';
+                    document.getElementById('os-container').style.display = 'block';
+                    startHeroTyping();
+                }, 500);
+            }, delay + 600);
+
+            startLiveClock();
+        });
+
+        // --- Live Clock ---
+        function startLiveClock() {
+            const clockEl = document.getElementById('live-clock');
+            setInterval(() => {
+                const now = new Date();
+                clockEl.innerText = now.toLocaleTimeString('en-US', { hour12: false });
+            }, 1000);
+        }
+
+        // --- Hero Typing Effect ---
+        function startHeroTyping() {
+            const textToType = [
+                "> Analyzing profile... [OK]",
+                "> Loading 2.5+ years Backend Experience...",
+                "> AWS & Azure Certifications verified.",
+                "> Initializing Cross-Platform modules...",
+                "> System Ready. Welcome, Recruiter."
+            ];
+            const el = document.getElementById('hero-typing-text');
+            let lineIndex = 0;
+            let charIndex = 0;
+
+            function typeChar() {
+                if (lineIndex < textToType.length) {
+                    if (charIndex < textToType[lineIndex].length) {
+                        el.innerHTML += textToType[lineIndex].charAt(charIndex);
+                        charIndex++;
+                        setTimeout(typeChar, 30);
+                    } else {
+                        el.innerHTML += "<br>";
+                        lineIndex++;
+                        charIndex = 0;
+                        setTimeout(typeChar, 400);
+                    }
+                }
+            }
+            typeChar();
+        }
+
+        // --- Interactive Terminal ---
+        const cmdInput = document.getElementById('cmd-input');
+        const cmdHistory = document.getElementById('cmd-history');
+        const termBody = document.getElementById('term-body');
+
+        // Focus input when clicking anywhere in the terminal
+        termBody.addEventListener('click', () => cmdInput.focus());
+
+        cmdInput.addEventListener('keydown', function(e) {
+            if (e.key === 'Enter') {
+                const val = this.value.trim();
+                this.value = '';
+                if (!val) return;
+
+                const lowerVal = val.toLowerCase();
+                let response = '';
+
+                switch (lowerVal) {
+                    case 'help':
+                        response = "Available commands:<br>- <span class='accent-amber'>about</span>   : Display short bio<br>- <span class='accent-amber'>contact</span> : Display contact info<br>- <span class='accent-amber'>clear</span>   : Clear terminal output<br>- <span class='accent-amber'>whoami</span>  : Current user info";
+                        break;
+                    case 'contact':
+                        response = "Email   : <a href='mailto:hassaninamulcud@gmail.com' class='accent-cyan'>hassaninamulcud@gmail.com</a><br>Phone   : +91 8072100251<br>Location: Cuddalore, Tamil Nadu, India";
+                        break;
+                    case 'about':
+                        response = "Software Engineer with 2.5+ years of experience in Java Spring Boot, REST API development, microservices, and Flutter. AWS Certified Developer Associate and Microsoft Azure Data Scientist Associate.";
+                        break;
+                    case 'whoami':
+                        response = "guest_user_1337";
+                        break;
+                    case 'clear':
+                        cmdHistory.innerHTML = '';
+                        return;
+                    case 'sudo':
+                    case 'sudo su':
+                        response = "nice try. this incident will be reported.";
+                        break;
+                    default:
+                        response = `bash: ${val}: command not found. Type 'help' for available commands.`;
+                }
+
+                // Append command
+                const cmdDiv = document.createElement('div');
+                cmdDiv.className = 'cmd-output-block';
+                cmdDiv.innerHTML = `<div><span class="cmd-prompt">guest@syed-os:~$</span> ${val}</div><div class="sys-resp">${response}</div>`;
+                cmdHistory.appendChild(cmdDiv);
+
+                // Scroll to bottom
+                termBody.scrollTop = termBody.scrollHeight;
+            }
+        });
+    </script>
+</body>
+</html>
